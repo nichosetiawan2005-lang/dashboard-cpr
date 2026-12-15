@@ -1770,6 +1770,47 @@ anonNode(document.body);
 if (navigator.clipboard && navigator.clipboard.writeText) { const realCopy = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = (t) => realCopy(anonText(String(t))); }
 if (window.XLSX && XLSX.utils && XLSX.utils.aoa_to_sheet) { const realAoa = XLSX.utils.aoa_to_sheet; XLSX.utils.aoa_to_sheet = (aoa, o) => realAoa(aoa.map((row) => row.map((v) => (typeof v === "string" ? anonText(v) : v))), o); }
 
+// ---------- Thesis version: no sign-in, data is kept only in this browser ----------
+// Same shape as the online database (doc(path).get/set/update/delete and collection(path).get),
+// but every document is stored in this browser (IndexedDB), so nothing is sent to the online database.
+async function makeLocalDb() {
+  const ask = (q) => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+  const mem = new Map();
+  let idb = null;
+  try {
+    const open = indexedDB.open("cpr-skripsi", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("docs");
+    idb = await ask(open);
+    const store = idb.transaction("docs").objectStore("docs");
+    const keys = await ask(store.getAllKeys()), values = await ask(store.getAll());
+    keys.forEach((k, i) => mem.set(k, values[i]));
+  } catch { idb = null; }   // private window: the data stays until the page is closed
+  const keep = (path, data) => {
+    if (!idb) return;
+    try { const t = idb.transaction("docs", "readwrite"); data === undefined ? t.objectStore("docs").delete(path) : t.objectStore("docs").put(data, path); } catch {}
+  };
+  const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const snap = (id, data) => ({ id, exists: data !== undefined, data: () => data });
+  const doc = (path) => ({
+    id: path.split("/").pop(), path,
+    get: async () => snap(path.split("/").pop(), copy(mem.get(path))),
+    set: async (data) => { const v = copy(data); mem.set(path, v); keep(path, v); },
+    update: async (data) => { if (!mem.has(path)) throw { code: "invalid_argument", message: "document does not exist" }; await doc(path).set({ ...mem.get(path), ...data }); },
+    delete: async () => { mem.delete(path); keep(path, undefined); }
+  });
+  return {
+    doc,
+    collection: (cp) => ({
+      doc: (id) => doc(cp + "/" + id),
+      get: async () => {
+        const depth = cp.split("/").length + 1;
+        const docs = [...mem.keys()].filter((k) => k.startsWith(cp + "/") && k.split("/").length === depth).sort().map((k) => snap(k.split("/").pop(), copy(mem.get(k))));
+        return { docs, size: docs.length, empty: !docs.length };
+      }
+    })
+  };
+}
+
 const kaLabelReal = (u) => (META.kaLabel && META.kaLabel[u]) || u || "–";
 const kaLabel = (u) => (u ? anonKa(u) : "–");
 
@@ -2550,10 +2591,10 @@ const STORE_PREFIX = "skripsi/";   // "" = live dashboard; "test/" = test copy w
 if (STORE_PREFIX) {
   const b = document.createElement("div");
   b.style.cssText = "background:var(--warn-bg);color:var(--fg);border-bottom:1px solid var(--warn);padding:8px 16px;font-size:13px;text-align:center";
-  b.innerHTML = "<b>THESIS VERSION</b> · the dashboard as discussed in the thesis · KA names are hidden (KA-A, KA-B, …)";
+  b.innerHTML = "<b>THESIS VERSION</b> · the dashboard as discussed in the thesis · KA names are hidden (KA-A, KA-B, …) · no sign-in: uploaded data stays in this browser only";
   document.body.prepend(b); document.title = "[THESIS] " + document.title;
 } // key: "Publishable key" (sb_publishable_...) or legacy "anon public"
-const SB = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
+const SB = false;   // thesis version: no sign-in and no online database
 let ACCESS_CODE = "", ACCESS = "none", IS_ADMIN = false; // ACCESS: "none" | "view" | "admin"
 function loadCode() { try { ACCESS_CODE = localStorage.getItem("cprCode") || ""; } catch { ACCESS_CODE = ""; } }
 function storeCode(c) { ACCESS_CODE = c; try { c ? localStorage.setItem("cprCode", c) : localStorage.removeItem("cprCode"); } catch {} }
@@ -2651,12 +2692,8 @@ const canSave = () => !!DB && (!SB || IS_ADMIN);
 const monthKey = (d) => dayToIso(d).slice(0, 7);
 
 async function initDb() {
-  if (SB) {
-    loadCode(); await checkAccess();
-    DB = makeSupabaseDb(); renderAuth();
-  } else {
-    DB = null;
-  }
+  DB = await makeLocalDb();   // thesis version: data kept in this browser
+  ACCESS = "admin"; IS_ADMIN = true;
   DB_READY = true;
   if (!DB) { renderSavedInfo(); return; }
   try {

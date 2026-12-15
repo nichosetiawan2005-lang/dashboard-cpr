@@ -5,6 +5,7 @@ import os
 
 page = open("test/index.html", encoding="utf-8").read()
 anon = open("tools/anon.js", encoding="utf-8").read()
+local_db = open("tools/local_db.js", encoding="utf-8").read()
 
 
 def change(old, new):
@@ -17,7 +18,17 @@ def change(old, new):
 # 1. own saved data and a banner
 change('const STORE_PREFIX = "test/";', 'const STORE_PREFIX = "skripsi/";')
 change('b.innerHTML = "<b>TEST VERSION</b> · separate from the live dashboard";',
-       'b.innerHTML = "<b>THESIS VERSION</b> · the dashboard as discussed in the thesis · KA names are hidden (KA-A, KA-B, …)";')
+       'b.innerHTML = "<b>THESIS VERSION</b> · the dashboard as discussed in the thesis · KA names are hidden (KA-A, KA-B, …) · no sign-in: uploaded data stays in this browser only";')
+
+# no sign-in: the page does not use the online database; data is kept in this browser
+change('const SB = !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);', 'const SB = false;   // thesis version: no sign-in and no online database')
+change("""  if (SB) {
+    loadCode(); await checkAccess();
+    DB = makeSupabaseDb(); renderAuth();
+  } else {
+    DB = null;
+  }""", """  DB = await makeLocalDb();   // thesis version: data kept in this browser
+  ACCESS = "admin"; IS_ADMIN = true;""")
 change('document.title = "[TEST] " + document.title;', 'document.title = "[THESIS] " + document.title;')
 
 # 2. every KA name shown on the page becomes its code
@@ -41,7 +52,7 @@ change('// run async jobs a few at a time',
        '// run async jobs a few at a time')
 
 # 4. the name-hiding code, placed just before the KA label so it is ready when the page starts
-change('const kaLabelReal = ', anon + '\nconst kaLabelReal = ')
+change('const kaLabelReal = ', anon + '\n' + local_db + '\nconst kaLabelReal = ')
 
 os.makedirs("skripsi", exist_ok=True)
 open("skripsi/index.html", "w", encoding="utf-8").write(page)

@@ -12,7 +12,7 @@ Bagian dari skripsi *Decision Support System untuk forecasting CPR dan redistrib
 |---|---|
 | `index.html` | Seluruh dashboard dalam satu file (HTML + CSS + JavaScript) |
 | `test/index.html` | Halaman test: perubahan dicoba di sini dulu sebelum ke halaman utama |
-| `skripsi/index.html` | Versi skripsi: bagian yang dibahas di skripsi saja, nama KA otomatis disamarkan (KA-A, KA-B, …), data tersimpan terpisah |
+| `skripsi/index.html` | Versi skripsi: bagian yang dibahas di skripsi saja, nama KA otomatis disamarkan (KA-A, KA-B, …), tanpa login; data yang di-upload hanya tersimpan di browser itu |
 | `tools/make_thesis_page.py` | Membuat ulang `skripsi/index.html` dari halaman test (`python3 tools/make_thesis_page.py`) |
 | `supabase_setup.sql` | Membuat tabel dan aturan keamanan di Supabase (dijalankan sekali) |
 
