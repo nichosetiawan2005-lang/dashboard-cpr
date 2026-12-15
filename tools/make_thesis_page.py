@@ -29,6 +29,9 @@ change("""  if (SB) {
     DB = null;
   }""", """  DB = await makeLocalDb();   // thesis version: data kept in this browser
   ACCESS = "admin"; IS_ADMIN = true;""")
+# first visit (nothing stored yet): show the upload steps instead of "No data available yet"
+change('if (!m) { renderSavedInfo(); renderQuality(); renderKa(); setStatus(""); return; }',
+       'if (!m) { renderSavedInfo(); renderQuality(); renderKa(); setStatus(""); try { renderAll(); } catch (e) {} try { renderPicControl(); } catch (e) {} return; }')
 change('document.title = "[TEST] " + document.title;', 'document.title = "[THESIS] " + document.title;')
 
 # 2. every KA name shown on the page becomes its code

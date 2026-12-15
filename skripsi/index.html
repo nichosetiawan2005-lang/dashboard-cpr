@@ -2711,7 +2711,7 @@ async function initDb() {
       safe(loadCatalog), safe(loadKaChanges), safe(loadLog), safe(loadSpv), safe(loadLocks)
     ]);
     renderLog();
-    if (!m) { renderSavedInfo(); renderQuality(); renderKa(); setStatus(""); return; }
+    if (!m) { renderSavedInfo(); renderQuality(); renderKa(); setStatus(""); try { renderAll(); } catch (e) {} try { renderPicControl(); } catch (e) {} return; }
     const rows = chunks.flatMap((c) => (c.exists ? c.data().rows : []));
     META = { hasKa: m.hasKa, format: m.format, fileName: m.fileName, rawRows: m.rawRows, duplicates: m.duplicates, negatives: m.negatives, columnsFound: m.columnsFound };
     RECS = rows.map((a) => { const r = {}; FIELDS.forEach((k, i) => { r[k] = a[i]; }); return finishRec(r); });
