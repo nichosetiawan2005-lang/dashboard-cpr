@@ -11,6 +11,9 @@ Bagian dari skripsi *Decision Support System untuk forecasting CPR dan redistrib
 | File | Fungsi |
 |---|---|
 | `index.html` | Seluruh dashboard dalam satu file (HTML + CSS + JavaScript) |
+| `test/index.html` | Halaman test: perubahan dicoba di sini dulu sebelum ke halaman utama |
+| `skripsi/index.html` | Versi skripsi: bagian yang dibahas di skripsi saja, nama KA otomatis disamarkan (KA-A, KA-B, …), data tersimpan terpisah |
+| `tools/make_thesis_page.py` | Membuat ulang `skripsi/index.html` dari halaman test (`python3 tools/make_thesis_page.py`) |
 | `supabase_setup.sql` | Membuat tabel dan aturan keamanan di Supabase (dijalankan sekali) |
 
 Repo ini **tidak berisi data CPR**. Data di-upload lewat dashboard dan disimpan di Supabase.
