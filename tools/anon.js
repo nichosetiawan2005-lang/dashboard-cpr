@@ -1,8 +1,9 @@
 // ---------- Thesis version: KA names and other people are hidden ----------
 // Every KA gets a code (KA-A, KA-B, ...) in the order of their username, the same way as in the thesis.
-// Other approvers become "Approver", vendor names are hidden, and job titles use the general terms of the thesis.
+// Requesters become REQ-001, REQ-002, ... (in the order they are first shown), other approvers become "Approver", vendor names are hidden, and job titles use the general terms of the thesis.
 let ANON_KEY = null, ANON_KA = new Map(), ANON_NEXT = 0;
 let ANON_WORDS = new Map(), ANON_RE = null, ANON_SIG = "";
+let ANON_REQ = new Map();
 function anonCode(n) { return "KA-" + (n < 26 ? String.fromCharCode(65 + n) : String.fromCharCode(65 + Math.floor(n / 26) - 1) + String.fromCharCode(65 + (n % 26))); }
 function anonAdd(name, code) {
   const low = String(name || "").trim().toLowerCase();
@@ -44,6 +45,13 @@ function anonPerson(u) {
   if (key && ANON_KA.has(String(key).toLowerCase())) return anonAdd(low, ANON_KA.get(String(key).toLowerCase()));
   return "Approver";
 }
+// a requester (the person who made the CPR) becomes REQ-001, REQ-002, ...
+function anonReq(u) {
+  if (u === null || u === undefined || String(u).trim() === "") return u;
+  const low = String(u).trim().toLowerCase();
+  if (!ANON_REQ.has(low)) { ANON_REQ.set(low, "REQ-" + String(ANON_REQ.size + 1).padStart(3, "0")); ANON_SIG = ""; }
+  return ANON_REQ.get(low);
+}
 // job titles -> general terms (longest phrases first)
 const ANON_ROLES = [
   ["Purchasing Head HO / Purchasing Director", "HO Procurement Leadership"],
@@ -75,11 +83,12 @@ function anonDict() {
   if (ANON_KEY !== (META.kaList || [])) anonRebuild();
   let users = [];
   try { users = HIST_USER_STEPS ? Object.keys(HIST_USER_STEPS) : []; } catch { users = []; }   // not ready yet while the page starts
-  const sig = ANON_KA.size + "|" + users.length + "|" + (RECS ? RECS.length : 0);
+  const sig = ANON_KA.size + "|" + ANON_REQ.size + "|" + users.length + "|" + (RECS ? RECS.length : 0);
   if (sig === ANON_SIG && ANON_RE) return;
   ANON_SIG = sig;
   ANON_WORDS = new Map();
   for (const [name, code] of ANON_KA) if (name.length >= 3 && !/^ka-[a-z]{1,2}$/.test(name)) ANON_WORDS.set(name, code);
+  for (const [name, code] of ANON_REQ) if (name.length >= 3 && !ANON_WORDS.has(name)) ANON_WORDS.set(name, code);
   for (const u of users) { const low = u.toLowerCase(); if (low.length >= 3 && !ANON_WORDS.has(low)) ANON_WORDS.set(low, anonPerson(u)); }
   for (const r of RECS || []) { const v = String(r.vendorName || "").trim(); if (v.length >= 4 && v !== "(kosong)") ANON_WORDS.set(v.toLowerCase(), "(vendor hidden)"); }
   for (const [from, to] of ANON_ROLES) ANON_WORDS.set(from.toLowerCase(), to);
