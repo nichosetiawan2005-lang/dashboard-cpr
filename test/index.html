@@ -739,14 +739,14 @@ details.more > summary, details.capbox > summary { font-weight: 700; color: var(
       </div>
     </div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="false" data-tab="overview" id="tab-overview">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="overview" id="tab-overview" hidden>Overview</button>
       <button class="tab" role="tab" aria-selected="true" data-tab="distribusi" id="tab-distribusi">CPR Allocation</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="ka" id="tab-ka">KA Performance</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="now" id="tab-now">Workload Now</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="fcast" id="tab-fcast" hidden>Workload Forecast</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="seq8" id="tab-seq8">Sequence 8 Forecast</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="spv" id="tab-spv">Supervisor Control</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="bukti" id="tab-bukti">Evaluation</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="bukti" id="tab-bukti" hidden>Evaluation</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="kualitas" id="tab-kualitas">Data Management</button>
     </div>
     <div class="gbar" id="gbar" hidden>
@@ -2626,11 +2626,12 @@ function renderAuth() {
   $("lblCpr").hidden = !IS_ADMIN; $("lblPic").hidden = !IS_ADMIN; renderPicControl();
   // view-only code: only CPR Allocation and KA Performance are shown
   const viewOnly = ACCESS === "view";
-  for (const t of VIEW_HIDDEN_TABS) $("tab-" + t).hidden = viewOnly;
+  for (const t of VIEW_HIDDEN_TABS) $("tab-" + t).hidden = viewOnly || TEST_HIDDEN_TABS.includes(t);
   $("settingsCard").hidden = viewOnly; // viewers see the saved allocation result, not the settings
   if (viewOnly && VIEW_HIDDEN_TABS.includes(currentTab)) showTab("distribusi");
 }
 const VIEW_HIDDEN_TABS = ["spv", "bukti", "kualitas"];
+const TEST_HIDDEN_TABS = ["overview", "bukti"];   // test page: tabs not used in the thesis demo are hidden for now (remove from this list to show them again)
 let PICK_ROLE = "";
 if (SB) {
   $("btnLogin").addEventListener("click", () => {
